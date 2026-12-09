@@ -24,7 +24,21 @@ cd usuario
 .\gradlew.bat bootRun
 ```
 
-A conexão com o banco fica em `src/main/resources/application.properties`; ajuste usuário e senha para o seu PostgreSQL. As tabelas são criadas pelo Hibernate (`ddl-auto=update`). O serviço sobe na porta `8080`.
+As tabelas são criadas pelo Hibernate (`ddl-auto=update`). O serviço sobe na porta `8080`.
+
+A configuração vem de variáveis de ambiente, com valores padrão para rodar localmente:
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `DB_URL` | `jdbc:postgresql://localhost:5432/db_usuario` | Conexão com o PostgreSQL |
+| `DB_USERNAME` | `postgres` | Usuário do banco |
+| `DB_PASSWORD` | `postgres` | Senha do banco |
+| `JWT_SECRET` | chave de desenvolvimento | Assina os tokens. Precisa ser igual à do `agendador-tarefas` |
+
+```powershell
+$env:DB_PASSWORD = "sua-senha"
+.\gradlew.bat bootRun
+```
 
 ## Uso
 
@@ -65,6 +79,5 @@ Ainda não há testes automatizados. O CI no GitHub Actions compila o projeto em
 ## Limitações e próximos passos
 
 - Testes automatizados
-- Senha do banco e chave do JWT vindas de variáveis de ambiente, em vez de fixas no código
 - Migrations versionadas (Flyway) no lugar do `ddl-auto=update`
 - Validação declarativa com Bean Validation
