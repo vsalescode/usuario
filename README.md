@@ -1,175 +1,70 @@
-# 🔐 Serviço de Usuário (User Service)
+# Agendador de Tarefas: serviço de usuário
 
-O **"Guardião" da segurança** do ecossistema.\
-Responsável pela gestão de identidades, autenticação (OAuth/JWT) e
-persistência dos dados cadastrais de usuários, endereços e telefones.
+Microsserviço responsável pelo cadastro e pela autenticação dos usuários do [Agendador de Tarefas](https://github.com/vsalescode/bff-agendador-tarefas). Guarda os dados no PostgreSQL, criptografa as senhas com BCrypt e emite o token JWT usado pelos outros serviços.
 
-------------------------------------------------------------------------
+## Funcionalidades
 
-## 🚀 Visão Geral
+- Cadastro de usuário com validação de e-mail, senha mínima de 6 caracteres e e-mail único
+- Login com Spring Security, devolvendo um token JWT (HS256) válido por 1 hora
+- Busca, atualização e remoção do usuário
+- Endereços e telefones vinculados ao usuário (relação um-para-muitos)
+- Erros de negócio convertidos em `400`, `401`, `404` e `409`
 
-Este microsserviço é a base de segurança de todo o sistema.\
-Além do CRUD de usuários, ele atua como **Identity Provider**, sendo
-responsável por:
+## Tecnologias
 
--   Criptografia de senhas
--   Validação de credenciais
--   Emissão de Tokens JWT
--   Proteção de endpoints via Spring Security
+Java 17, Spring Boot 4, Spring Security, Spring Data JPA, PostgreSQL, JJWT, Lombok e Gradle.
 
-------------------------------------------------------------------------
+## Rodando localmente
 
-## ✅ Principais Responsabilidades
+Pré-requisitos: Java 17 e PostgreSQL com um banco chamado `db_usuario`.
 
--   🔑 **Autenticação:** Login e geração de Token JWT
--   🔒 **Segurança de Dados:** Hash de senha com BCrypt
--   👤 **Gestão Cadastral:** Usuários com múltiplos endereços e
-    telefones
--   🛡️ **API Segura:** Proteção stateless com JWT
-
-------------------------------------------------------------------------
-
-## 🛠️ Tecnologias Utilizadas
-
--   Java 17
--   Spring Boot 3
--   Spring Security
--   JWT (HMAC SHA256)
--   PostgreSQL
--   Hibernate / JPA
--   MapStruct
--   Lombok
-
-------------------------------------------------------------------------
-
-## ⚙️ Configuração do Banco
-
-O serviço roda na porta **8080**.
-
-Arquivo:
-
-    src/main/resources/application.properties
-
-### Exemplo de Configuração
-
-``` properties
-spring.application.name=usuario
-server.port=8080
-
-# PostgreSQL
-spring.datasource.url=jdbc:postgresql://localhost:5432/db_usuario
-spring.datasource.username=postgres
-spring.datasource.password=sua-senha
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+```powershell
+git clone https://github.com/vsalescode/usuario.git
+cd usuario
+.\gradlew.bat bootRun
 ```
 
-> Certifique-se de que o banco `db_usuario` exista.
+A conexão com o banco fica em `src/main/resources/application.properties`; ajuste usuário e senha para o seu PostgreSQL. As tabelas são criadas pelo Hibernate (`ddl-auto=update`). O serviço sobe na porta `8080`.
 
-------------------------------------------------------------------------
+## Uso
 
-## 🔐 Fluxo de Autenticação (JWT)
+| Método | Rota | Autenticação | Descrição |
+|---|---|---|---|
+| `POST` | `/usuario` | pública | Cadastra um usuário |
+| `POST` | `/usuario/login` | pública | Devolve `Bearer <token>` |
+| `GET` | `/usuario?email=` | token | Busca um usuário pelo e-mail |
+| `PUT` | `/usuario` | token | Atualiza o usuário do token |
+| `DELETE` | `/usuario/{email}` | token | Remove um usuário |
+| `POST` | `/usuario/endereco` | token | Adiciona um endereço ao usuário do token |
+| `PUT` | `/usuario/endereco?id=` | token | Atualiza um endereço |
+| `POST` | `/usuario/telefone` | token | Adiciona um telefone ao usuário do token |
+| `PUT` | `/usuario/telefone?id=` | token | Atualiza um telefone |
 
-A autenticação é **stateless**, sem sessão no servidor.
+Exemplo de cadastro:
 
-1.  Cliente envia `email/senha` para `/usuario/login`
-2.  Serviço valida senha (BCrypt)
-3.  Se válido, gera JWT assinado (HMAC SHA256)
-4.  Cliente envia nos próximos requests:
-
-```{=html}
-<!-- -->
-```
-    Authorization: Bearer {token}
-
-------------------------------------------------------------------------
-
-## 🔌 Endpoints
-
-### 📌 Públicos
-
-  Método   Rota               Descrição
-  -------- ------------------ -----------------------
-  POST     `/usuario`         Cadastra novo usuário
-  POST     `/usuario/login`   Retorna Token JWT
-
-------------------------------------------------------------------------
-
-### 🔒 Protegidos (Bearer Token obrigatório)
-
-  Método   Rota                 Descrição
-  -------- -------------------- ----------------------
-  GET      `/usuario`           Busca usuário logado
-  PUT      `/usuario`           Atualiza nome/senha
-  DELETE   `/usuario/{email}`   Remove usuário
-
-------------------------------------------------------------------------
-
-## 📍 Endereços e Telefones (OneToMany)
-
-### Endereço
-
--   POST `/usuario/endereco`
--   PUT `/usuario/endereco?id={id}`
-
-### Telefone
-
--   POST `/usuario/telefone`
--   PUT `/usuario/telefone?id={id}`
-
-------------------------------------------------------------------------
-
-## 💾 Modelo de Dados
-
-Relacionamento:
-
--   1 Usuário → N Endereços
--   1 Usuário → N Telefones
-
-Estrutura:
-
--   **USUARIO**
-    -   id (PK)
-    -   email (UK)
-    -   senha
-    -   nome
--   **ENDERECO**
-    -   id (PK)
-    -   rua
-    -   cidade
-    -   cep
-    -   usuario_id (FK)
--   **TELEFONE**
-    -   id (PK)
-    -   numero
-    -   ddd
-    -   usuario_id (FK)
-
-O modelo relacional evita registros órfãos e garante integridade
-referencial.
-
-------------------------------------------------------------------------
-
-## ▶️ Como Executar
-
-1.  Suba o PostgreSQL
-2.  Verifique as credenciais no `application.properties`
-3.  Execute:
-
-``` bash
-mvn spring-boot:run
+```powershell
+Invoke-RestMethod -Method Post http://localhost:8080/usuario -ContentType 'application/json' -Body '{
+  "nome": "Ana Souza",
+  "email": "ana@exemplo.com",
+  "senha": "123456",
+  "enderecos": [{ "rua": "Rua A", "numero": "10", "cidade": "São Paulo", "estado": "SP", "cep": "01000-000" }],
+  "telefones": [{ "ddd": "11", "numero": "999990000" }]
+}'
 ```
 
-Disponível em:
+## Testes
 
-    http://localhost:8080
+Ainda não há testes automatizados. O CI no GitHub Actions compila o projeto em cada pull request para a `master`.
 
-------------------------------------------------------------------------
+## Decisões de projeto
 
-## 👨‍💻 Autor
+- **Sessão stateless:** a API não guarda sessão; cada requisição traz o token JWT, validado por um filtro antes do filtro padrão do Spring Security.
+- **Senha nunca em texto puro:** a senha é criptografada com BCrypt antes de chegar ao banco.
+- **DTOs na borda:** o controller recebe e devolve DTOs, e um conversor isola as entidades JPA da API.
 
-Desenvolvido por **João Victor**
+## Limitações e próximos passos
 
-🔗 [LinkedIn](https://www.linkedin.com/in/vsalescode/)
-🌐 [Portfólio](https://portfolio-vsalescode.vercel.app/)
-
+- Testes automatizados
+- Senha do banco e chave do JWT vindas de variáveis de ambiente, em vez de fixas no código
+- Migrations versionadas (Flyway) no lugar do `ddl-auto=update`
+- Validação declarativa com Bean Validation
